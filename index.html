@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>製作・生産管理アプリ</title>
+<style>
+:root{--bg:#f3f4f6;--card:#fff;--text:#111827;--muted:#6b7280;--line:#d1d5db;--main:#0f172a;--blue:#2563eb;--green:#16a34a;--red:#dc2626;--amber:#d97706}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Yu Gothic",Meiryo,sans-serif}
+header{background:var(--main);color:#fff;padding:16px;position:sticky;top:0;z-index:10}header h1{margin:0;font-size:20px}header p{margin:6px 0 0;color:#cbd5e1;font-size:13px}
+main{max-width:1100px;margin:0 auto;padding:12px}.tabs{display:flex;gap:8px;overflow:auto;padding:10px 0}.tab{background:#e5e7eb;color:#111827;border:0;border-radius:999px;padding:10px 14px;font-weight:800;white-space:nowrap}.tab.active{background:var(--main);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+h2{font-size:17px;margin:0 0 12px}h3{font-size:15px;margin:8px 0}label{display:block;font-size:13px;font-weight:800;margin:10px 0 6px}
+input,select,textarea{width:100%;font-size:16px;padding:11px;border:1px solid var(--line);border-radius:10px;background:#fff}textarea{min-height:70px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+button{border:0;border-radius:10px;padding:12px 14px;font-size:15px;font-weight:800;cursor:pointer}.btn{background:var(--blue);color:#fff}.btn2{background:#e5e7eb;color:#111827}.btnG{background:#dcfce7;color:#166534}.btnD{background:#fee2e2;color:#991b1b}.btnA{background:#fef3c7;color:#92400e}
+.rowBtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px solid #e5e7eb;padding:9px;text-align:left;vertical-align:top}th{background:#f9fafb}
+.small{font-size:12px;color:var(--muted)}.section{display:none}.section.active{display:block}.hidden{display:none!important}
+.badge{display:inline-block;border-radius:999px;padding:4px 9px;font-size:12px;font-weight:900}.b0{background:#e5e7eb}.b1{background:#dbeafe;color:#1e40af}.b2{background:#fef3c7;color:#92400e}.b3{background:#dcfce7;color:#166534}.b4{background:#fee2e2;color:#991b1b}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.kpi div{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px}.kpi b{font-size:22px}
+.photoGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.photoCard{border:1px solid #e5e7eb;border-radius:12px;padding:8px}.photoCard img{width:100%;height:110px;object-fit:cover;border-radius:8px;background:#e5e7eb}
+@media(max-width:760px){.grid,.grid3,.kpi{grid-template-columns:1fr}button{width:100%}}
+@media print{header,.tabs,.noPrint,.inputCard{display:none!important}body{background:#fff}main{max-width:none;padding:0}.card{box-shadow:none;border:0;margin:0}.section{display:block}#settings,#export{display:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>製作・生産管理アプリ</h1>
+<p>案件管理・工程管理・作業日報・写真・CSV出力</p>
+</header>
+
+<main>
+<div class="tabs noPrint">
+<button class="tab active" data-tab="dashboard">一覧</button>
+<button class="tab" data-tab="project">案件登録</button>
+<button class="tab" data-tab="daily">作業日報</button>
+<button class="tab" data-tab="photos">写真</button>
+<button class="tab" data-tab="settings">工程設定</button>
+<button class="tab" data-tab="export">出力</button>
+</div>
+
+<section id="dashboard" class="section active">
+<div class="card">
+<h2>ダッシュボード</h2>
+<div class="kpi">
+<div><span class="small">全案件</span><br><b id="kAll">0</b></div>
+<div><span class="small">作業中</span><br><b id="kDoing">0</b></div>
+<div><span class="small">納期注意</span><br><b id="kDue">0</b></div>
+<div><span class="small">完了</span><br><b id="kDone">0</b></div>
+</div>
+</div>
+<div class="card">
+<h2>案件一覧</h2>
+<div class="grid inputCard noPrint">
+<div><label>検索</label><input id="searchText" placeholder="客先・品名・案件名"></div>
+<div><label>表示</label><select id="filterStatus"><option value="">すべて</option><option>未着手</option><option>作業中</option><option>完了</option><option>保留</option></select></div>
+</div>
+<div id="projectTable"></div>
+</div>
+<div class="card">
+<h2>選択中の案件</h2>
+<div id="selectedInfo" class="small">案件を選択してください。</div>
+</div>
+</section>
+
+<section id="project" class="section">
+<div class="card inputCard">
+<h2>案件登録 / 編集</h2>
+<input id="editId" type="hidden">
+<div class="grid">
+<div><label>案件名</label><input id="pName" placeholder="例：架台製作"></div>
+<div><label>客先名</label><input id="customer" placeholder="例：〇〇工業"></div>
+<div><label>品名</label><input id="itemName" placeholder="例：コンベア架台"></div>
+<div><label>数量</label><input id="qty" type="number" inputmode="numeric" value="1"></div>
+<div><label>受注日</label><input id="orderDate" type="date"></div>
+<div><label>納期</label><input id="dueDate" type="date"></div>
+<div><label>担当者</label><input id="owner" placeholder="例：川上"></div>
+<div><label>状態</label><select id="status"><option>未着手</option><option>作業中</option><option>完了</option><option>保留</option></select></div>
+</div>
+<label>工程</label>
+<div id="processChecks" class="grid3"></div>
+<label>備考</label><textarea id="note" placeholder="材料・注意点など"></textarea>
+<div class="rowBtns">
+<button class="btn" id="saveProjectBtn" type="button">案件を保存</button>
+<button class="btn2" id="newProjectBtn" type="button">新規入力</button>
+<button class="btnD" id="deleteProjectBtn" type="button">選択案件を削除</button>
+</div>
+</div>
+</section>
+
+<section id="daily" class="section">
+<div class="card inputCard">
+<h2>作業日報</h2>
+<div class="grid">
+<div><label>案件</label><select id="dailyProject"></select></div>
+<div><label>日付</label><input id="dailyDate" type="date"></div>
+<div><label>作業者</label><input id="dailyWorker" placeholder="例：作業者A"></div>
+<div><label>工程</label><select id="dailyProcess"></select></div>
+<div><label>作業時間 h</label><input id="workHours" type="number" step="0.5" inputmode="decimal" value="1"></div>
+<div><label>進捗</label><select id="dailyProgress"><option>作業中</option><option>完了</option><option>問題あり</option></select></div>
+</div>
+<label>作業内容・メモ</label><textarea id="dailyMemo" placeholder="例：切断完了、穴あけ途中"></textarea>
+<div class="rowBtns"><button class="btn" id="saveDailyBtn" type="button">日報を保存</button><button class="btnD" id="clearDailyBtn" type="button">日報全削除</button></div>
+</div>
+<div class="card"><h2>日報一覧</h2><div id="dailyTable"></div></div>
+</section>
+
+<section id="photos" class="section">
+<div class="card inputCard">
+<h2>写真保存</h2>
+<div class="grid">
+<div><label>案件</label><select id="photoProject"></select></div>
+<div><label>写真メモ</label><input id="photoNote" placeholder="例：加工前 / 完成"></div>
+</div>
+<label>写真</label><input id="photoInput" type="file" accept="image/*" capture="environment" multiple>
+<div class="rowBtns"><button class="btn" id="savePhotoBtn" type="button">写真を保存</button><button class="btnD" id="clearPhotosBtn" type="button">写真全削除</button></div>
+<p class="small">写真はこの端末内に保存されます。多すぎると重くなります。</p>
+</div>
+<div class="card"><h2>保存写真</h2><div id="photoList" class="photoGrid"></div></div>
+</section>
+
+<section id="settings" class="section">
+<div class="card">
+<h2>工程設定</h2>
+<div class="grid">
+<div><label>工程名</label><input id="newProcess" placeholder="例：組立"></div>
+<div style="align-self:end"><button class="btn" id="addProcessBtn" type="button">工程を追加</button></div>
+</div>
+<div id="processTable" style="margin-top:12px"></div>
+</div>
+</section>
+
+<section id="export" class="section">
+<div class="card">
+<h2>CSV / バックアップ</h2>
+<div class="rowBtns">
+<button class="btn" id="csvProjectsBtn" type="button">案件CSV</button>
+<button class="btn" id="csvDailyBtn" type="button">日報CSV</button>
+<button class="btn" id="csvPhotosBtn" type="button">写真リストCSV</button>
+<button class="btn2" id="backupBtn" type="button">バックアップJSON</button>
+<button class="btnA" id="printBtn" type="button">印刷 / PDF</button>
+</div>
+</div>
+</section>
+</main>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const K={projects:"prod_projects_v1",daily:"prod_daily_v1",photos:"prod_photos_v1",processes:"prod_processes_v1",selected:"prod_selected_v1"};
+const today=()=>new Date().toISOString().slice(0,10);
+$("orderDate").value=today();$("dailyDate").value=today();
+function esc(s){return String(s??"").replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+function get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
+function set(k,v){localStorage.setItem(k,JSON.stringify(v))}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function processes(){return get(K.processes,["切断","穴あけ","溶接","研磨","塗装","検査","出荷"])}
+function projects(){return get(K.projects,[])}
+function daily(){return get(K.daily,[])}
+function photos(){return get(K.photos,[])}
+function selectedId(){return localStorage.getItem(K.selected)||""}
+function setSelected(id){localStorage.setItem(K.selected,id||"");refreshAll()}
+
+function badge(status){let c=status==="未着手"?"b0":status==="作業中"?"b1":status==="完了"?"b3":status==="保留"?"b2":"b0";return `<span class="badge ${c}">${esc(status)}</span>`}
+function dueBadge(due,status){if(!due||status==="完了")return "";let diff=Math.ceil((new Date(due)-new Date(today()))/86400000);if(diff<0)return `<span class="badge b4">納期遅れ</span>`;if(diff<=3)return `<span class="badge b2">納期注意</span>`;return ""}
+
+function renderProcessChecks(){
+ const ps=processes();
+ $("processChecks").innerHTML=ps.map(p=>`<label><input type="checkbox" class="pcheck" value="${esc(p)}" style="width:auto"> ${esc(p)}</label>`).join("");
+ $("dailyProcess").innerHTML=ps.map(p=>`<option>${esc(p)}</option>`).join("");
+ $("processTable").innerHTML='<table><tr><th>工程</th><th class="noPrint">操作</th></tr>'+ps.map((p,i)=>`<tr><td>${esc(p)}</td><td class="noPrint"><button class="btnD" data-delproc="${i}" type="button">削除</button></td></tr>`).join("")+'</table>';
+ document.querySelectorAll("[data-delproc]").forEach(b=>b.onclick=()=>{let a=processes();a.splice(Number(b.dataset.delproc),1);set(K.processes,a.length?a:["切断"]);refreshAll()});
+}
+function refreshSelects(){
+ const ps=projects();
+ const opts=ps.map(p=>`<option value="${p.id}">${esc(p.name)} / ${esc(p.customer||"")}</option>`).join("");
+ $("dailyProject").innerHTML=opts;$("photoProject").innerHTML=opts;
+}
+function renderProjects(){
+ const q=$("searchText").value.trim(), fs=$("filterStatus").value;
+ let ps=projects();
+ if(q)ps=ps.filter(p=>(p.name+p.customer+p.itemName+p.owner).includes(q));
+ if(fs)ps=ps.filter(p=>p.status===fs);
+ $("kAll").textContent=projects().length;
+ $("kDoing").textContent=projects().filter(p=>p.status==="作業中").length;
+ $("kDone").textContent=projects().filter(p=>p.status==="完了").length;
+ $("kDue").textContent=projects().filter(p=>p.status!=="完了"&&p.dueDate&&Math.ceil((new Date(p.dueDate)-new Date(today()))/86400000)<=3).length;
+ if(!ps.length){$("projectTable").innerHTML='<p class="small">案件はまだありません。</p>';return}
+ $("projectTable").innerHTML='<table><tr><th>案件</th><th>客先</th><th>品名</th><th>納期</th><th>状態</th><th class="noPrint">操作</th></tr>'+
+ ps.map(p=>`<tr><td><b>${esc(p.name)}</b><br><span class="small">担当:${esc(p.owner||"")}</span></td><td>${esc(p.customer||"")}</td><td>${esc(p.itemName||"")}</td><td>${esc(p.dueDate||"")}<br>${dueBadge(p.dueDate,p.status)}</td><td>${badge(p.status)}</td><td class="noPrint"><button class="btn2" data-sel="${p.id}" type="button">選択</button></td></tr>`).join("")+'</table>';
+ document.querySelectorAll("[data-sel]").forEach(b=>b.onclick=()=>{setSelected(b.dataset.sel);loadProject(b.dataset.sel)});
+ renderSelectedInfo();
+}
+function renderSelectedInfo(){
+ const p=projects().find(x=>x.id===selectedId());
+ if(!p){$("selectedInfo").innerHTML="案件を選択してください。";return}
+ $("selectedInfo").innerHTML=`<table><tr><th>案件名</th><td>${esc(p.name)}</td></tr><tr><th>客先</th><td>${esc(p.customer||"")}</td></tr><tr><th>品名</th><td>${esc(p.itemName||"")}</td></tr><tr><th>納期</th><td>${esc(p.dueDate||"")} ${dueBadge(p.dueDate,p.status)}</td></tr><tr><th>工程</th><td>${(p.processes||[]).map(x=>'<span class="pill">'+esc(x)+'</span>').join(" ")}</td></tr><tr><th>備考</th><td>${esc(p.note||"")}</td></tr></table>`;
+}
+function loadProject(id){
+ const p=projects().find(x=>x.id===id); if(!p)return;
+ $("editId").value=p.id;$("pName").value=p.name;$("customer").value=p.customer||"";$("itemName").value=p.itemName||"";$("qty").value=p.qty||1;$("orderDate").value=p.orderDate||today();$("dueDate").value=p.dueDate||"";$("owner").value=p.owner||"";$("status").value=p.status||"未着手";$("note").value=p.note||"";
+ document.querySelectorAll(".pcheck").forEach(c=>c.checked=(p.processes||[]).includes(c.value));
+}
+function clearProjectForm(){
+ $("editId").value="";["pName","customer","itemName","owner","note"].forEach(id=>$(id).value="");$("qty").value=1;$("orderDate").value=today();$("dueDate").value="";$("status").value="未着手";document.querySelectorAll(".pcheck").forEach(c=>c.checked=false);
+}
+function saveProject(){
+ const name=$("pName").value.trim(); if(!name){alert("案件名を入力してください");return}
+ let ps=projects(); let id=$("editId").value||uid();
+ const data={id,name,customer:$("customer").value.trim(),itemName:$("itemName").value.trim(),qty:$("qty").value,orderDate:$("orderDate").value,dueDate:$("dueDate").value,owner:$("owner").value.trim(),status:$("status").value,note:$("note").value.trim(),processes:Array.from(document.querySelectorAll(".pcheck:checked")).map(c=>c.value),updatedAt:new Date().toISOString()};
+ const idx=ps.findIndex(p=>p.id===id); if(idx>=0)ps[idx]=data; else ps.push(data);
+ set(K.projects,ps);setSelected(id);alert("保存しました");
+}
+function deleteProject(){
+ const id=$("editId").value||selectedId(); if(!id){alert("案件を選択してください");return}
+ if(!confirm("選択案件を削除しますか？"))return;
+ set(K.projects,projects().filter(p=>p.id!==id));setSelected("");clearProjectForm();refreshAll();
+}
+function renderDaily(){
+ const ds=daily();
+ if(!ds.length){$("dailyTable").innerHTML='<p class="small">日報はまだありません。</p>';return}
+ $("dailyTable").innerHTML='<table><tr><th>日付</th><th>案件</th><th>作業者</th><th>工程</th><th>時間</th><th>内容</th><th class="noPrint">操作</th></tr>'+
+ ds.slice().reverse().map((d,i)=>`<tr><td>${esc(d.date)}</td><td>${esc(d.projectName)}</td><td>${esc(d.worker)}</td><td>${esc(d.process)}</td><td>${esc(d.hours)}h</td><td>${esc(d.progress)}<br>${esc(d.memo||"")}</td><td class="noPrint"><button class="btnD" data-deldaily="${ds.length-1-i}" type="button">削除</button></td></tr>`).join("")+'</table>';
+ document.querySelectorAll("[data-deldaily]").forEach(b=>b.onclick=()=>{let a=daily();a.splice(Number(b.dataset.deldaily),1);set(K.daily,a);renderDaily()});
+}
+function saveDaily(){
+ const pid=$("dailyProject").value; const p=projects().find(x=>x.id===pid); if(!p){alert("案件を登録してください");return}
+ let ds=daily();ds.push({id:uid(),projectId:pid,projectName:p.name,date:$("dailyDate").value,worker:$("dailyWorker").value.trim(),process:$("dailyProcess").value,hours:$("workHours").value,progress:$("dailyProgress").value,memo:$("dailyMemo").value.trim()});
+ set(K.daily,ds);$("dailyMemo").value="";renderDaily();alert("日報を保存しました");
+}
+function renderPhotos(){
+ const arr=photos(); if(!arr.length){$("photoList").innerHTML='<p class="small">写真はまだありません。</p>';return}
+ $("photoList").innerHTML=arr.slice().reverse().map((p,ri)=>{const i=arr.length-1-ri;return `<div class="photoCard"><img src="${p.data}"><p class="small">${esc(p.date)}<br>${esc(p.projectName)}<br>${esc(p.note||"")}</p><button class="btnD noPrint" data-delphoto="${i}" type="button">削除</button></div>`}).join("");
+ document.querySelectorAll("[data-delphoto]").forEach(b=>b.onclick=()=>{let a=photos();a.splice(Number(b.dataset.delphoto),1);set(K.photos,a);renderPhotos()});
+}
+function fileToDataURL(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)})}
+async function savePhoto(){
+ const files=Array.from($("photoInput").files||[]); if(!files.length){alert("写真を選んでください");return}
+ const p=projects().find(x=>x.id===$("photoProject").value); if(!p){alert("案件を登録してください");return}
+ const arr=photos(); for(const f of files){arr.push({id:uid(),date:today(),projectId:p.id,projectName:p.name,note:$("photoNote").value.trim(),name:f.name,data:await fileToDataURL(f)})}
+ set(K.photos,arr);$("photoInput").value="";$("photoNote").value="";renderPhotos();alert(files.length+"枚保存しました");
+}
+function csvEsc(v){v=String(v??"");return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function download(name,rows){const csv="\ufeff"+rows.map(r=>r.map(csvEsc).join(",")).join("\n");const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function backup(){const data={projects:projects(),daily:daily(),processes:processes(),photos:photos().map(p=>({...p,data:"写真データ省略"})),exportedAt:new Date().toISOString()};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="production_backup.json";document.body.appendChild(a);a.click()}
+
+function refreshAll(){renderProcessChecks();refreshSelects();renderProjects();renderDaily();renderPhotos();const sid=selectedId();if(sid)loadProject(sid)}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));document.querySelectorAll(".section").forEach(x=>x.classList.remove("active"));b.classList.add("active");$(b.dataset.tab).classList.add("active")});
+$("searchText").oninput=renderProjects;$("filterStatus").onchange=renderProjects;
+$("saveProjectBtn").onclick=saveProject;$("newProjectBtn").onclick=clearProjectForm;$("deleteProjectBtn").onclick=deleteProject;
+$("saveDailyBtn").onclick=saveDaily;$("clearDailyBtn").onclick=()=>{if(confirm("日報を全削除しますか？")){set(K.daily,[]);renderDaily()}};
+$("savePhotoBtn").onclick=savePhoto;$("clearPhotosBtn").onclick=()=>{if(confirm("写真を全削除しますか？")){set(K.photos,[]);renderPhotos()}};
+$("addProcessBtn").onclick=()=>{const v=$("newProcess").value.trim();if(!v)return;let a=processes();a.push(v);set(K.processes,a);$("newProcess").value="";refreshAll()};
+$("csvProjectsBtn").onclick=()=>download("projects.csv",[["案件名","客先","品名","数量","受注日","納期","担当","状態","工程","備考"]].concat(projects().map(p=>[p.name,p.customer,p.itemName,p.qty,p.orderDate,p.dueDate,p.owner,p.status,(p.processes||[]).join("/"),p.note])));
+$("csvDailyBtn").onclick=()=>download("daily_report.csv",[["日付","案件","作業者","工程","時間","進捗","メモ"]].concat(daily().map(d=>[d.date,d.projectName,d.worker,d.process,d.hours,d.progress,d.memo])));
+$("csvPhotosBtn").onclick=()=>download("photos.csv",[["日付","案件","写真名","メモ"]].concat(photos().map(p=>[p.date,p.projectName,p.name,p.note])));
+$("backupBtn").onclick=backup;$("printBtn").onclick=()=>window.print();
+refreshAll();
+})();
+</script>
+</body>
+</html>
